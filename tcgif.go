@@ -108,8 +108,8 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 	b := img.Bounds()
 	colormap := make(map[color.Color][]coord)
 
-	for y := 0; y <= b.Max.Y; y++ {
-		for x := 0; x <= b.Max.X; x++ {
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
 			c := img.At(x, y)
 			colormap[c] = append(colormap[c], coord{x, y})
 		}
@@ -124,27 +124,22 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		sort.Sort(sort.Reverse(colorhisto))
 	}
 
-	seglen := (len(colorhisto) / 254) + 1
-	segments := make([]colorCountList, seglen)
-
-	x := 0
-	for _, xxx := range colorhisto {
-		n := x / 254 //integer division
-		segments[n] = append(segments[n], xxx)
-
-		x++
+	const colorsPerFrame = 255 // Reserve palette index 0 for transparency.
+	var segments []colorCountList
+	for len(colorhisto) > colorsPerFrame {
+		segments = append(segments, colorhisto[:colorsPerFrame])
+		colorhisto = colorhisto[colorsPerFrame:]
 	}
+	segments = append(segments, colorhisto)
 
-	limitSeglen := seglen
-	if gm.frameLimit != 0 && int(gm.frameLimit) < limitSeglen {
-		limitSeglen = int(gm.frameLimit)
+	frameCount := len(segments)
+	if gm.frameLimit != 0 && gm.frameLimit < uint(frameCount) {
+		frameCount = int(gm.frameLimit)
 	}
 
 	g := &gif.GIF{}
-	for i := 0; i < limitSeglen; i++ {
-		pimg := image.NewPaletted(b, color.Palette{})
-		// Add trasparency first so it's used as the matte color
-		pimg.Palette = append(pimg.Palette, color.Transparent)
+	for i := 0; i < frameCount; i++ {
+		pimg := image.NewPaletted(b, color.Palette{color.Transparent})
 		g.Image = append(g.Image, pimg)
 
 		for _, ch := range segments[i] {
@@ -157,8 +152,8 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		}
 
 		if gm.backfill {
-			for j := i + 1; j < seglen; j++ {
-				for _, ch := range segments[j] {
+			for _, segment := range segments[i+1:] {
+				for _, ch := range segment {
 					ind := pimg.Palette.Index(ch.C)
 
 					for _, ccoord := range ch.Coords {
