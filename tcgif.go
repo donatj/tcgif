@@ -69,8 +69,7 @@ func WithFrameLimit(limit uint) Option {
 
 // WithColorsPerFrame limits the number of new colors each frame adds.
 // The default is 255. NewGIFMaker returns an error if n is outside [1, 255].
-// Low values can produce many frames and large GIFs.
-// Generating them can use a lot of memory.
+// Low values can produce many frames, large GIFs and extremely high memory use.
 func WithColorsPerFrame(n uint) Option {
 	return func(g *GIFMaker) error {
 		if n < 1 || n > MaxColorsPerFrame {
