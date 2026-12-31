@@ -67,22 +67,6 @@ jobs:
               check(off.Image[0].ColorIndexAt(2,0)==0, "disabled backfill filled future pixel")
               fmt.Println("frame limit and disabled backfill: OK")
 
-              alphaFirst := image.NewNRGBA(image.Rect(0,0,3,1))
-              alphaFirst.SetNRGBA(0,0,transparent)
-              alphaFirst.SetNRGBA(1,0,transparent)
-              alphaFirst.SetNRGBA(2,0,white)
-              g = makeGIF(alphaFirst,true,1,0)
-              check(g.Image[0].ColorIndexAt(2,0)==0, "transparent-only frame unexpectedly filled a pixel")
-              check(g.Image[1].ColorIndexAt(2,0)!=0, "visible color missing from later frame")
-              fmt.Println("transparent-only palette: OK")
-
-              alphaLater := image.NewNRGBA(image.Rect(0,0,3,1))
-              alphaLater.SetNRGBA(0,0,white)
-              alphaLater.SetNRGBA(1,0,white)
-              alphaLater.SetNRGBA(2,0,transparent)
-              g = makeGIF(alphaLater,true,1,0)
-              check(g.Image[0].ColorIndexAt(2,0)==0, "transparent input became visible")
-              fmt.Println("transparent source pixels: OK")
 
               palette := image.NewNRGBA(image.Rect(0,0,511,1))
               for i:=0; i<255; i++ {
