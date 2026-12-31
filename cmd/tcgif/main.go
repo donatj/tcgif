@@ -22,7 +22,7 @@ var (
 	loopCount = flag.Int("loop-count", 0, "number of times the gif loops. -1 plays once, 0 loops forever, and positive values specify the number of repeats.")
 
 	frameLimit     = flag.Uint("framelimit", 0, "max number of frames. 0 = unlimited")
-	colorsPerFrame = flag.Uint("colors-per-frame", tcgif.MaxColorsPerFrame, "max number of new colors per frame (1-255)")
+	colorsPerFrame = flag.Uint("colors-per-frame", tcgif.MaxColorsPerFrame, "max number of new colors per frame (1-255); low values can create many frames, large GIFs and high memory use")
 	backfill       = flag.Bool("backfill", true, "backfill still missing pixels with closest color")
 	popsort        = flag.Bool("sort", true, "sort colors by popularity")
 )
