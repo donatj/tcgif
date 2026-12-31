@@ -1,0 +1,100 @@
+name: Check backfill output
+on:
+  push:
+    branches: [scratch/opaque-backfill-check]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Inspect generated GIFs
+        run: |
+          cat >/tmp/check-backfill.go <<'GO'
+          package main
+
+          import (
+              "bytes"
+              "fmt"
+              "image"
+              "image/color"
+              "image/draw"
+              "image/gif"
+              "github.com/donatj/tcgif"
+          )
+
+          func check(ok bool, message string) {
+              if !ok { panic(message) }
+          }
+
+          func makeGIF(img image.Image, backfill bool, count uint, limit uint) *gif.GIF {
+              mk, err := tcgif.NewGIFMaker(tcgif.WithBackfill(backfill), tcgif.WithColorsPerFrame(count), tcgif.WithFrameLimit(limit))
+              if err != nil { panic(err) }
+              g, err := mk.MakeGIF(img)
+              if err != nil { panic(err) }
+              var output bytes.Buffer
+              if err := gif.EncodeAll(&output, g); err != nil { panic(err) }
+              decoded, err := gif.DecodeAll(&output)
+              if err != nil { panic(err) }
+              return decoded
+          }
+
+          func main() {
+              white := color.NRGBA{255,255,255,255}
+              black := color.NRGBA{0,0,0,255}
+              transparent := color.NRGBA{}
+              img := image.NewNRGBA(image.Rect(7,11,10,12))
+              img.SetNRGBA(7,11,white)
+              img.SetNRGBA(8,11,white)
+              img.SetNRGBA(9,11,black)
+              g := makeGIF(img,true,1,0)
+              check(len(g.Image)==2, "expected two frames")
+              check(g.Image[0].Bounds()==image.Rect(0,0,3,1), "nonzero source bounds")
+              canvas := image.NewNRGBA(image.Rect(0,0,3,1))
+              draw.Draw(canvas,canvas.Bounds(),g.Image[0],image.Point{},draw.Over)
+              check(canvas.NRGBAAt(2,0)==white, "dark pixel was not backfilled white")
+              draw.Draw(canvas,canvas.Bounds(),g.Image[1],image.Point{},draw.Over)
+              check(canvas.NRGBAAt(2,0)==black, "final pixel is not black")
+              fmt.Println("opaque backfill and GIF round trip: OK")
+
+              limited := makeGIF(img,true,1,1)
+              check(len(limited.Image)==1 && limited.Image[0].ColorIndexAt(2,0)!=0, "limited frame left pixel transparent")
+              off := makeGIF(img,false,1,0)
+              check(off.Image[0].ColorIndexAt(2,0)==0, "disabled backfill filled future pixel")
+              fmt.Println("frame limit and disabled backfill: OK")
+
+              alphaFirst := image.NewNRGBA(image.Rect(0,0,3,1))
+              alphaFirst.SetNRGBA(0,0,transparent)
+              alphaFirst.SetNRGBA(1,0,transparent)
+              alphaFirst.SetNRGBA(2,0,white)
+              g = makeGIF(alphaFirst,true,1,0)
+              check(g.Image[0].ColorIndexAt(2,0)==0, "transparent-only frame unexpectedly filled a pixel")
+              check(g.Image[1].ColorIndexAt(2,0)!=0, "visible color missing from later frame")
+              fmt.Println("transparent-only palette: OK")
+
+              alphaLater := image.NewNRGBA(image.Rect(0,0,3,1))
+              alphaLater.SetNRGBA(0,0,white)
+              alphaLater.SetNRGBA(1,0,white)
+              alphaLater.SetNRGBA(2,0,transparent)
+              g = makeGIF(alphaLater,true,1,0)
+              check(g.Image[0].ColorIndexAt(2,0)==0, "transparent input became visible")
+              fmt.Println("transparent source pixels: OK")
+
+              palette := image.NewNRGBA(image.Rect(0,0,511,1))
+              for i:=0; i<255; i++ {
+                  c:=color.NRGBA{uint8(i+1),100,200,255}
+                  palette.SetNRGBA(i*2,0,c)
+                  palette.SetNRGBA(i*2+1,0,c)
+              }
+              palette.SetNRGBA(510,0,black)
+              g = makeGIF(palette,true,255,0)
+              check(len(g.Image)==2 && len(g.Image[0].Palette)==256, "expected full palette")
+              check(g.Image[0].ColorIndexAt(510,0)!=0, "full palette backfill chose transparency")
+              fmt.Println("256-entry GIF palette: OK")
+          }
+          GO
+          go run /tmp/check-backfill.go
