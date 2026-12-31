@@ -1,0 +1,59 @@
+name: Inspect GIF output
+on:
+  push:
+    branches: [scratch/review-palette-20261231]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Inspect output
+        run: |
+          cat > /tmp/inspect-tcgif.go <<'GO'
+          package main
+          import (
+            "bytes"
+            "fmt"
+            "image"
+            "image/color"
+            "image/draw"
+            "image/gif"
+            "github.com/donatj/tcgif"
+          )
+          func main() {
+            img := image.NewNRGBA(image.Rect(7, 11, 9, 12))
+            img.SetNRGBA(7, 11, color.NRGBA{0, 0, 0, 255})
+            img.SetNRGBA(8, 11, color.NRGBA{255, 255, 255, 255})
+            maker, err := tcgif.NewGIFMaker(tcgif.WithColorsPerFrame(1))
+            if err != nil { panic(err) }
+            result, err := maker.MakeGIF(img)
+            if err != nil { panic(err) }
+            fmt.Printf("first bounds: %v; frames: %d; delay: %v\n", result.Image[0].Bounds(), len(result.Image), result.Delay)
+            for i, frame := range result.Image {
+              fmt.Printf("frame %d indices: %d,%d; palette: %v\n", i, frame.ColorIndexAt(0,0), frame.ColorIndexAt(1,0), frame.Palette)
+            }
+            var buf bytes.Buffer
+            if err := gif.EncodeAll(&buf, result); err != nil { panic(err) }
+            decoded, err := gif.DecodeAll(&buf)
+            if err != nil { panic(err) }
+            canvas := image.NewNRGBA(image.Rect(0,0,2,1))
+            for i, frame := range decoded.Image {
+              draw.Draw(canvas, canvas.Bounds(), frame, frame.Bounds().Min, draw.Over)
+              fmt.Printf("composited frame %d pixels: %v,%v\n", i, canvas.NRGBAAt(0,0), canvas.NRGBAAt(1,0))
+            }
+            for _, n := range []int{1, 254, 255, 256, 510} {
+              src := image.NewNRGBA(image.Rect(0,0,n,1))
+              for i:=0; i<n; i++ { src.SetNRGBA(i,0,color.NRGBA{uint8(i),uint8(i>>8),0,255}) }
+              mk,err:=tcgif.NewGIFMaker(tcgif.WithBackfill(false)); if err!=nil {panic(err)}
+              g,err:=mk.MakeGIF(src); if err!=nil {panic(err)}
+              fmt.Printf("colors %d: frames %d delays %v\n",n,len(g.Image),g.Delay)
+              var output bytes.Buffer; if err=gif.EncodeAll(&output,g);err!=nil{panic(err)}
+            }
+          }
+          GO
+          go run /tmp/inspect-tcgif.go
