@@ -46,7 +46,6 @@ jobs:
           func main() {
               white := color.NRGBA{255,255,255,255}
               black := color.NRGBA{0,0,0,255}
-              transparent := color.NRGBA{}
               img := image.NewNRGBA(image.Rect(7,11,10,12))
               img.SetNRGBA(7,11,white)
               img.SetNRGBA(8,11,white)
