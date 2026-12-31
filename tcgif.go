@@ -132,7 +132,9 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		limitSeglen = int(gm.frameLimit)
 	}
 
-	g := &gif.GIF{}
+	g := &gif.GIF{
+		LoopCount: -1,
+	}
 	for i := 0; i < limitSeglen; i++ {
 		pimg := image.NewPaletted(b, color.Palette{})
 		// Add trasparency first so it's used as the matte color
