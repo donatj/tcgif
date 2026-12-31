@@ -3,7 +3,7 @@
 [![CI](https://github.com/donatj/tcgif/actions/workflows/ci.yml/badge.svg)](https://github.com/donatj/tcgif/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/donatj/tcgif.svg)](https://pkg.go.dev/github.com/donatj/tcgif)
 
-Truecolor GIFs, 255 colors at a time.
+Truecolor GIFs, up to 255 colors at a time.
 
 ## Why?
 
@@ -28,6 +28,8 @@ By default, `tcgif` draws the most common colors first. It fills in the rest wit
 - Keep the old backfill color if it's closer to the original than the new one.
 
 ## Samples
+
+The default is 255 colors per frame. To try 16, run `tcgif -colors-per-frame 16 orig.jpg`. In Go, use `tcgif.WithColorsPerFrame(16)`.
 
 | Description                                                                 | Image                                                                                                              |
 |-----------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
