@@ -26,25 +26,26 @@ jobs:
             "github.com/donatj/tcgif"
           )
           func main() {
-            img := image.NewNRGBA(image.Rect(7, 11, 9, 12))
-            img.SetNRGBA(7, 11, color.NRGBA{0, 0, 0, 255})
+            img := image.NewNRGBA(image.Rect(7, 11, 10, 12))
+            img.SetNRGBA(7, 11, color.NRGBA{255, 255, 255, 255})
             img.SetNRGBA(8, 11, color.NRGBA{255, 255, 255, 255})
+            img.SetNRGBA(9, 11, color.NRGBA{0, 0, 0, 255})
             maker, err := tcgif.NewGIFMaker(tcgif.WithColorsPerFrame(1))
             if err != nil { panic(err) }
             result, err := maker.MakeGIF(img)
             if err != nil { panic(err) }
             fmt.Printf("first bounds: %v; frames: %d; delay: %v\n", result.Image[0].Bounds(), len(result.Image), result.Delay)
             for i, frame := range result.Image {
-              fmt.Printf("frame %d indices: %d,%d; palette: %v\n", i, frame.ColorIndexAt(0,0), frame.ColorIndexAt(1,0), frame.Palette)
+              fmt.Printf("frame %d indices: %d,%d,%d; palette: %v\n", i, frame.ColorIndexAt(0,0), frame.ColorIndexAt(1,0), frame.ColorIndexAt(2,0), frame.Palette)
             }
             var buf bytes.Buffer
             if err := gif.EncodeAll(&buf, result); err != nil { panic(err) }
             decoded, err := gif.DecodeAll(&buf)
             if err != nil { panic(err) }
-            canvas := image.NewNRGBA(image.Rect(0,0,2,1))
+            canvas := image.NewNRGBA(image.Rect(0,0,3,1))
             for i, frame := range decoded.Image {
               draw.Draw(canvas, canvas.Bounds(), frame, frame.Bounds().Min, draw.Over)
-              fmt.Printf("composited frame %d pixels: %v,%v\n", i, canvas.NRGBAAt(0,0), canvas.NRGBAAt(1,0))
+              fmt.Printf("composited frame %d pixels: %v,%v,%v\n", i, canvas.NRGBAAt(0,0), canvas.NRGBAAt(1,0), canvas.NRGBAAt(2,0))
             }
             for _, n := range []int{1, 254, 255, 256, 510} {
               src := image.NewNRGBA(image.Rect(0,0,n,1))
