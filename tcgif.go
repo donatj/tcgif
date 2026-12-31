@@ -157,12 +157,26 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		}
 
 		if gm.backfill {
+			var visiblePalette color.Palette
+			var paletteIndices []uint8
+			for index, c := range pimg.Palette {
+				_, _, _, alpha := c.RGBA()
+				if alpha != 0 {
+					visiblePalette = append(visiblePalette, c)
+					paletteIndices = append(paletteIndices, uint8(index))
+				}
+			}
+
 			for j := i + 1; j < seglen; j++ {
 				for _, ch := range segments[j] {
-					ind := pimg.Palette.Index(ch.C)
+					var ind uint8
+					_, _, _, alpha := ch.C.RGBA()
+					if alpha != 0 && len(visiblePalette) > 0 {
+						ind = paletteIndices[visiblePalette.Index(ch.C)]
+					}
 
 					for _, ccoord := range ch.Coords {
-						pimg.SetColorIndex(ccoord.X, ccoord.Y, uint8(ind))
+						pimg.SetColorIndex(ccoord.X, ccoord.Y, ind)
 					}
 				}
 			}
