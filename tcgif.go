@@ -33,7 +33,7 @@ type GIFMaker struct {
 	loopCount int
 
 	frameLimit     uint
-	colorsPerFrame *int // nil uses MaxColorsPerFrame.
+	colorsPerFrame *uint // nil uses MaxColorsPerFrame.
 
 	backfill bool
 	popsort  bool
@@ -83,7 +83,7 @@ func WithFrameLimit(limit uint) Option {
 
 // WithColorsPerFrame limits the number of new colors each frame adds.
 // The default is 255. NewGIFMaker returns an error if n is outside [1, 255].
-func WithColorsPerFrame(n int) Option {
+func WithColorsPerFrame(n uint) Option {
 	return func(g *GIFMaker) error {
 		if n < 1 || n > MaxColorsPerFrame {
 			return fmt.Errorf("tcgif: colors per frame must be between 1 and %d, got %d", MaxColorsPerFrame, n)
@@ -140,7 +140,7 @@ func NewGIFMaker(opts ...Option) (*GIFMaker, error) {
 func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 	colorsPerFrame := MaxColorsPerFrame
 	if gm.colorsPerFrame != nil {
-		colorsPerFrame = *gm.colorsPerFrame
+		colorsPerFrame = int(*gm.colorsPerFrame)
 	}
 
 	b := img.Bounds()
