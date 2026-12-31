@@ -21,7 +21,7 @@ var (
 	finalDelay = flag.Int("final-delay", 300, "frame delay in on final frame")
 
 	frameLimit     = flag.Uint("framelimit", 0, "max number of frames. 0 = unlimited")
-	colorsPerFrame = flag.Int("colors-per-frame", tcgif.MaxColorsPerFrame, "max number of new colors per frame (1-255)")
+	colorsPerFrame = flag.Uint("colors-per-frame", tcgif.MaxColorsPerFrame, "max number of new colors per frame (1-255)")
 	backfill       = flag.Bool("backfill", true, "backfill still missing pixels with closest color")
 	popsort        = flag.Bool("sort", true, "sort colors by popularity")
 )
