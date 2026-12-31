@@ -108,7 +108,8 @@ func NewGIFMaker(opts ...Option) *GIFMaker {
 	return gm
 }
 
-// MakeGIF creates a "Truecolor GIF" from the given image using the given options
+// MakeGIF creates a "Truecolor GIF" from the given image using the given options.
+// Each frame has the same dimensions as img and starts at (0, 0).
 func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 	colorsPerFrame := MaxColorsPerFrame
 	if gm.colorsPerFrame != nil {
@@ -119,12 +120,13 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		colorsPerFrame = int(n)
 	}
 
-	b := img.Bounds()
+	src := img.Bounds()
+	b := src.Sub(src.Min)
 	colormap := make(map[color.Color][]coord)
 
-	for y := b.Min.Y; y < b.Max.Y; y++ {
-		for x := b.Min.X; x < b.Max.X; x++ {
-			c := img.At(x, y)
+	for y := 0; y < b.Max.Y; y++ {
+		for x := 0; x < b.Max.X; x++ {
+			c := img.At(x+src.Min.X, y+src.Min.Y)
 			colormap[c] = append(colormap[c], coord{x, y})
 		}
 	}
