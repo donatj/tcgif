@@ -159,7 +159,8 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		if gm.backfill {
 			for j := i + 1; j < seglen; j++ {
 				for _, ch := range segments[j] {
-					// Skip the transparent entry at index 0.
+					// Find the closest color, skipping the transparent entry at index 0.
+					// Add 1 to get its index in the full palette.
 					ind := pimg.Palette[1:].Index(ch.C) + 1
 
 					for _, ccoord := range ch.Coords {
