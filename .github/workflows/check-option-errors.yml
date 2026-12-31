@@ -1,0 +1,31 @@
+name: Check option errors
+on:
+  push:
+    branches: [scratch/option-smoke-20261231]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Check CLI options
+        run: |
+          echo R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7 | base64 -d > /tmp/example.gif
+          go build -o /tmp/tcgif ./cmd/tcgif
+          for value in 1 255; do
+            /tmp/tcgif -colors-per-frame="$value" /tmp/example.gif
+            test -s out.gif
+            echo "Value $value succeeded"
+          done
+          for value in 0 256; do
+            if /tmp/tcgif -colors-per-frame="$value" /tmp/example.gif > /tmp/error.log 2>&1; then
+              echo "Value $value unexpectedly succeeded"
+              exit 1
+            fi
+            cat /tmp/error.log
+            grep -F "colors per frame must be between 1 and 255, got $value" /tmp/error.log
+          done
