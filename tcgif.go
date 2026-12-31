@@ -180,6 +180,7 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		LoopCount: gm.loopCount,
 	}
 	for i := 0; i < frameCount; i++ {
+		// Add transparency first so it is used as the matte color.
 		pimg := image.NewPaletted(b, color.Palette{color.Transparent})
 		g.Image = append(g.Image, pimg)
 
