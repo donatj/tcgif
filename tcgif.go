@@ -59,7 +59,7 @@ func WithFinalDelay(delay int) Option {
 // WithLoopCount sets the number of times the GIF loops
 // -1 makes it loop forever
 func WithLoopCount(count int) Option {
-	return func(g *GIFMaker) {
+	return func(g *GIFMaker) error {
 		g.loopCount = count
 	}
 }
