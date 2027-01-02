@@ -104,7 +104,7 @@ func NewGIFMaker(opts ...Option) (*GIFMaker, error) {
 	gm := &GIFMaker{
 		frameDelay: 2,
 		finalDelay: 300,
-		loopCount: -1,
+		loopCount: 0,
 		
 		frameLimit: 0,
 		backfill:   true,
@@ -157,14 +157,8 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		limitSeglen = int(gm.frameLimit)
 	}
 
-	// Swap -1 and 0 so users actually specify the number of times it loops instead of using the counterintuitive method image/gif expects: https://pkg.go.dev/image/gif#GIF
-	fixedLoopCount := gm.loopCount
-	if fixedLoopCount < 1 {
-		fixedLoopCount = -fixedLoopCount - 1
-	}
-
 	g := &gif.GIF{
-		LoopCount: fixedLoopCount,
+		LoopCount: gm.loopCount,
 	}
 	for i := 0; i < limitSeglen; i++ {
 		pimg := image.NewPaletted(b, color.Palette{})
