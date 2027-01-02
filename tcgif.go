@@ -26,6 +26,7 @@ func (p colorCountList) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
 type GIFMaker struct {
 	frameDelay int
 	finalDelay int
+	loopCount int
 
 	frameLimit uint
 
@@ -49,6 +50,14 @@ func WithFrameDelay(delay int) Option {
 func WithFinalDelay(delay int) Option {
 	return func(g *GIFMaker) {
 		g.finalDelay = delay
+	}
+}
+
+// WithLoopCount sets the number of times the GIF loops
+// -1 makes it loop forever
+func WithLoopCount(count int) Option {
+	return func(g *GIFMaker) {
+		g.loopCount = count
 	}
 }
 
@@ -83,6 +92,8 @@ func NewGIFMaker(opts ...Option) *GIFMaker {
 	gm := &GIFMaker{
 		frameDelay: 2,
 		finalDelay: 300,
+		loopCount: -1,
+		
 		frameLimit: 0,
 		backfill:   true,
 		popsort:    true,
@@ -132,8 +143,14 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		limitSeglen = int(gm.frameLimit)
 	}
 
+	// Swap -1 and 0 so users actually specify the number of times it loops instead of using the counterintuitive method image/gif expects: https://pkg.go.dev/image/gif#GIF
+	fixedLoopCount := int(gm.loopCount)
+	if fixedLoopCount < 1 {
+		fixedLoopCount = -fixedLoopCount - 1
+	}
+
 	g := &gif.GIF{
-		LoopCount: -1,
+		LoopCount: fixedLoopCount,
 	}
 	for i := 0; i < limitSeglen; i++ {
 		pimg := image.NewPaletted(b, color.Palette{})

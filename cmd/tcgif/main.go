@@ -19,6 +19,7 @@ var (
 	// See: https://www.biphelps.com/blog/The-Fastest-GIF-Does-Not-Exist
 	frameDelay = flag.Int("delay", 2, "frame delay in multiples of 10ms. 2 is fastest for historical reasons")
 	finalDelay = flag.Int("final-delay", 300, "frame delay in on final frame")
+	loopCount = flag.Int("loop-count", -1, "number of times the gif loops. -1 = infinite")
 
 	frameLimit = flag.Uint("framelimit", 0, "max number of frames. 0 = unlimited")
 	backfill   = flag.Bool("backfill", true, "backfill still missing pixels with closest color")
@@ -48,6 +49,7 @@ func main() {
 	gm := tcgif.NewGIFMaker(
 		tcgif.WithFrameDelay(*frameDelay),
 		tcgif.WithFinalDelay(*finalDelay),
+		tcgif.WithLoopCount(*loopCount),
 		tcgif.WithFrameLimit(*frameLimit),
 		tcgif.WithBackfill(*backfill),
 		tcgif.WithPopularitySort(*popsort),
