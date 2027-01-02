@@ -1,6 +1,7 @@
 package tcgif
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
@@ -26,6 +27,7 @@ func (p colorCountList) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
 type GIFMaker struct {
 	frameDelay int
 	finalDelay int
+	loopCount int
 
 	frameLimit uint
 
@@ -50,6 +52,19 @@ func WithFrameDelay(delay int) Option {
 func WithFinalDelay(delay int) Option {
 	return func(g *GIFMaker) error {
 		g.finalDelay = delay
+		return nil
+	}
+}
+
+// WithLoopCount sets the number of times the GIF loops
+// -1 plays once, 0 loops forever, and positive values specify the number of repeats.
+func WithLoopCount(count int) Option {
+	return func(g *GIFMaker) error {
+		// Disallow loop counts greater than 65535 or less than -1, otherwise it will silently overflow/underflow
+		if count > 65535 || count < -1 {
+			return fmt.Errorf("tcgif: loop count of %d isn't within the required range of -1 to 65535 (inclusive)", count)
+		}
+		g.loopCount = count
 		return nil
 	}
 }
@@ -89,6 +104,8 @@ func NewGIFMaker(opts ...Option) (*GIFMaker, error) {
 	gm := &GIFMaker{
 		frameDelay: 2,
 		finalDelay: 300,
+		loopCount: 0,
+		
 		frameLimit: 0,
 		backfill:   true,
 		popsort:    true,
@@ -140,7 +157,9 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		limitSeglen = int(gm.frameLimit)
 	}
 
-	g := &gif.GIF{}
+	g := &gif.GIF{
+		LoopCount: gm.loopCount,
+	}
 	for i := 0; i < limitSeglen; i++ {
 		pimg := image.NewPaletted(b, color.Palette{})
 		// Add trasparency first so it's used as the matte color
