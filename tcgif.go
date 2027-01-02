@@ -146,7 +146,7 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 	
 	// Disallow loop counts greater than 65535 or less than -1, otherwise it will silently overflow/underflow
 	if gm.loopCount > 65535 || gm.loopCount < -1 {
-		return nil, fmt.Errorf("Loop count of %d isn't within the required range of -1 to 65535 (inclusive)", gm.loopCount)
+		return nil, fmt.Errorf("tcgif: loop count of %d isn't within the required range of -1 to 65535 (inclusive)", gm.loopCount)
 	}
 
 	// Swap -1 and 0 so users actually specify the number of times it loops instead of using the counterintuitive method image/gif expects: https://pkg.go.dev/image/gif#GIF
