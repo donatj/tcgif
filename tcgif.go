@@ -60,6 +60,10 @@ func WithFinalDelay(delay int) Option {
 // -1 makes it loop forever
 func WithLoopCount(count int) Option {
 	return func(g *GIFMaker) error {
+		// Disallow loop counts greater than 65535 or less than -1, otherwise it will silently overflow/underflow
+		if count > 65535 || count < -1 {
+			return fmt.Errorf("tcgif: loop count of %d isn't within the required range of -1 to 65535 (inclusive)", count)
+		}
 		g.loopCount = count
 		return nil
 	}
@@ -151,11 +155,6 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 	limitSeglen := seglen
 	if gm.frameLimit != 0 && int(gm.frameLimit) < limitSeglen {
 		limitSeglen = int(gm.frameLimit)
-	}
-	
-	// Disallow loop counts greater than 65535 or less than -1, otherwise it will silently overflow/underflow
-	if gm.loopCount > 65535 || gm.loopCount < -1 {
-		return nil, fmt.Errorf("tcgif: loop count of %d isn't within the required range of -1 to 65535 (inclusive)", gm.loopCount)
 	}
 
 	// Swap -1 and 0 so users actually specify the number of times it loops instead of using the counterintuitive method image/gif expects: https://pkg.go.dev/image/gif#GIF
