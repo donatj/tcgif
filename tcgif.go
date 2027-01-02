@@ -57,7 +57,7 @@ func WithFinalDelay(delay int) Option {
 }
 
 // WithLoopCount sets the number of times the GIF loops
-// -1 makes it loop forever
+// -1 plays once, 0 loops forever, and positive values specify the number of repeats.
 func WithLoopCount(count int) Option {
 	return func(g *GIFMaker) error {
 		// Disallow loop counts greater than 65535 or less than -1, otherwise it will silently overflow/underflow

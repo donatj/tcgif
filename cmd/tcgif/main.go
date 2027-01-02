@@ -19,7 +19,7 @@ var (
 	// See: https://www.biphelps.com/blog/The-Fastest-GIF-Does-Not-Exist
 	frameDelay = flag.Int("delay", 2, "frame delay in multiples of 10ms. 2 is fastest for historical reasons")
 	finalDelay = flag.Int("final-delay", 300, "frame delay in on final frame")
-	loopCount = flag.Int("loop-count", 0, "number of times the gif loops. -1 = play once, 0 = loop forever, 1 = play twice, 2 = play 3 times, etc")
+	loopCount = flag.Int("loop-count", 0, "number of times the gif loops. -1 plays once, 0 loops forever, and positive values specify the number of repeats.")
 
 	frameLimit = flag.Uint("framelimit", 0, "max number of frames. 0 = unlimited")
 	backfill   = flag.Bool("backfill", true, "backfill still missing pixels with closest color")
