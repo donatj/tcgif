@@ -8,6 +8,9 @@ import (
 	"sort"
 )
 
+// MaxColorsPerFrame is the number of colors available after reserving one palette entry for transparency.
+const MaxColorsPerFrame = 255
+
 type coord struct {
 	X, Y int
 }
@@ -29,7 +32,8 @@ type GIFMaker struct {
 	finalDelay int
 	loopCount int
 
-	frameLimit uint
+	frameLimit     uint
+	colorsPerFrame *uint // nil uses MaxColorsPerFrame.
 
 	backfill bool
 	popsort  bool
@@ -77,6 +81,19 @@ func WithFrameLimit(limit uint) Option {
 	}
 }
 
+// WithColorsPerFrame limits the number of new colors each frame adds.
+// The default is 255. NewGIFMaker returns an error if n is outside [1, 255].
+// Low values can produce many frames, large GIFs and extremely high memory use.
+func WithColorsPerFrame(n uint) Option {
+	return func(g *GIFMaker) error {
+		if n < 1 || n > MaxColorsPerFrame {
+			return fmt.Errorf("tcgif: colors per frame must be between 1 and %d, got %d", MaxColorsPerFrame, n)
+		}
+		g.colorsPerFrame = &n
+		return nil
+	}
+}
+
 // WithBackfill sets whether the GIF will be backfilled preemptively with the
 // closest color in the palette.
 func WithBackfill(backfill bool) Option {
@@ -120,14 +137,21 @@ func NewGIFMaker(opts ...Option) (*GIFMaker, error) {
 	return gm, nil
 }
 
-// MakeGIF creates a "Truecolor GIF" from the given image using the given options
+// MakeGIF creates a "Truecolor GIF" from the given image using the given options.
+// Each frame has the same dimensions as img and starts at (0, 0).
 func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
-	b := img.Bounds()
+	colorsPerFrame := MaxColorsPerFrame
+	if gm.colorsPerFrame != nil {
+		colorsPerFrame = int(*gm.colorsPerFrame)
+	}
+
+	src := img.Bounds()
+	b := src.Sub(src.Min)
 	colormap := make(map[color.Color][]coord)
 
-	for y := 0; y <= b.Max.Y; y++ {
-		for x := 0; x <= b.Max.X; x++ {
-			c := img.At(x, y)
+	for y := 0; y < b.Max.Y; y++ {
+		for x := 0; x < b.Max.X; x++ {
+			c := img.At(x+src.Min.X, y+src.Min.Y)
 			colormap[c] = append(colormap[c], coord{x, y})
 		}
 	}
@@ -141,29 +165,24 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		sort.Sort(sort.Reverse(colorhisto))
 	}
 
-	seglen := (len(colorhisto) / 254) + 1
-	segments := make([]colorCountList, seglen)
-
-	x := 0
-	for _, xxx := range colorhisto {
-		n := x / 254 //integer division
-		segments[n] = append(segments[n], xxx)
-
-		x++
+	var segments []colorCountList
+	for len(colorhisto) > colorsPerFrame {
+		segments = append(segments, colorhisto[:colorsPerFrame])
+		colorhisto = colorhisto[colorsPerFrame:]
 	}
+	segments = append(segments, colorhisto)
 
-	limitSeglen := seglen
-	if gm.frameLimit != 0 && int(gm.frameLimit) < limitSeglen {
-		limitSeglen = int(gm.frameLimit)
+	frameCount := len(segments)
+	if gm.frameLimit != 0 && gm.frameLimit < uint(frameCount) {
+		frameCount = int(gm.frameLimit)
 	}
 
 	g := &gif.GIF{
 		LoopCount: gm.loopCount,
 	}
-	for i := 0; i < limitSeglen; i++ {
-		pimg := image.NewPaletted(b, color.Palette{})
-		// Add trasparency first so it's used as the matte color
-		pimg.Palette = append(pimg.Palette, color.Transparent)
+	for i := 0; i < frameCount; i++ {
+		// Add transparency first so it is used as the matte color.
+		pimg := image.NewPaletted(b, color.Palette{color.Transparent})
 		g.Image = append(g.Image, pimg)
 
 		for _, ch := range segments[i] {
@@ -176,8 +195,8 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		}
 
 		if gm.backfill {
-			for j := i + 1; j < seglen; j++ {
-				for _, ch := range segments[j] {
+			for _, segment := range segments[i+1:] {
+				for _, ch := range segment {
 					// Find the closest color, skipping the transparent entry at index 0.
 					// Add 1 to get its index in the full palette.
 					ind := pimg.Palette[1:].Index(ch.C) + 1
