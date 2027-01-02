@@ -1,6 +1,7 @@
 package tcgif
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
@@ -142,9 +143,14 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 	if gm.frameLimit != 0 && int(gm.frameLimit) < limitSeglen {
 		limitSeglen = int(gm.frameLimit)
 	}
+	
+	// Disallow loop counts greater than 65535 or less than -1, otherwise it will silently overflow/underflow
+	if gm.loopCount > 65535 || gm.loopCount < -1 {
+		return nil, fmt.Errorf("Loop count of %d isn't within the required range of -1 to 65535 (inclusive)", gm.loopCount)
+	}
 
 	// Swap -1 and 0 so users actually specify the number of times it loops instead of using the counterintuitive method image/gif expects: https://pkg.go.dev/image/gif#GIF
-	fixedLoopCount := int(gm.loopCount)
+	fixedLoopCount := gm.loopCount
 	if fixedLoopCount < 1 {
 		fixedLoopCount = -fixedLoopCount - 1
 	}
