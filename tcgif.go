@@ -61,6 +61,7 @@ func WithFinalDelay(delay int) Option {
 func WithLoopCount(count int) Option {
 	return func(g *GIFMaker) error {
 		g.loopCount = count
+		return nil
 	}
 }
 
