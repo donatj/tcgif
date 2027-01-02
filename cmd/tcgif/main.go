@@ -46,7 +46,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	gm := tcgif.NewGIFMaker(
+	gm, err := tcgif.NewGIFMaker(
 		tcgif.WithFrameDelay(*frameDelay),
 		tcgif.WithFinalDelay(*finalDelay),
 		tcgif.WithLoopCount(*loopCount),
@@ -54,6 +54,9 @@ func main() {
 		tcgif.WithBackfill(*backfill),
 		tcgif.WithPopularitySort(*popsort),
 	)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	g, err := gm.MakeGIF(img)
 	if err != nil {

@@ -36,21 +36,23 @@ type GIFMaker struct {
 }
 
 // Option is a function passed to NewGIFMaker to modify the behavior of GIFMaker
-type Option func(*GIFMaker)
+type Option func(*GIFMaker) error
 
 // WithFrameDelay sets the delay for each frame in the GIF in 100ths of a second
 // excluding the final frame which is determined by WithFinalDelay
 func WithFrameDelay(delay int) Option {
-	return func(g *GIFMaker) {
+	return func(g *GIFMaker) error {
 		g.frameDelay = delay
+		return nil
 	}
 }
 
 // WithFinalDelay sets the delay for the final frame of the GIF
 // in 100ths of a second - default is 300
 func WithFinalDelay(delay int) Option {
-	return func(g *GIFMaker) {
+	return func(g *GIFMaker) error {
 		g.finalDelay = delay
+		return nil
 	}
 }
 
@@ -64,16 +66,18 @@ func WithLoopCount(count int) Option {
 
 // WithFrameLimit sets the maximum number of frames to be included in the GIF
 func WithFrameLimit(limit uint) Option {
-	return func(g *GIFMaker) {
+	return func(g *GIFMaker) error {
 		g.frameLimit = limit
+		return nil
 	}
 }
 
 // WithBackfill sets whether the GIF will be backfilled preemptively with the
 // closest color in the palette.
 func WithBackfill(backfill bool) Option {
-	return func(g *GIFMaker) {
+	return func(g *GIFMaker) error {
 		g.backfill = backfill
+		return nil
 	}
 }
 
@@ -83,13 +87,15 @@ func WithBackfill(backfill bool) Option {
 // in which the colors were found to the image. This can improve performance
 // but may result in a less visually pleasing GIF
 func WithPopularitySort(popsort bool) Option {
-	return func(g *GIFMaker) {
+	return func(g *GIFMaker) error {
 		g.popsort = popsort
+		return nil
 	}
 }
 
-// NewGIFMaker creates a new GIFMaker with the specified options
-func NewGIFMaker(opts ...Option) *GIFMaker {
+// NewGIFMaker creates a new GIFMaker with the specified options.
+// It returns an error if an option is invalid.
+func NewGIFMaker(opts ...Option) (*GIFMaker, error) {
 	gm := &GIFMaker{
 		frameDelay: 2,
 		finalDelay: 300,
@@ -101,10 +107,12 @@ func NewGIFMaker(opts ...Option) *GIFMaker {
 	}
 
 	for _, opt := range opts {
-		opt(gm)
+		if err := opt(gm); err != nil {
+			return nil, err
+		}
 	}
 
-	return gm
+	return gm, nil
 }
 
 // MakeGIF creates a "Truecolor GIF" from the given image using the given options
@@ -176,7 +184,9 @@ func (gm *GIFMaker) MakeGIF(img image.Image) (*gif.GIF, error) {
 		if gm.backfill {
 			for j := i + 1; j < seglen; j++ {
 				for _, ch := range segments[j] {
-					ind := pimg.Palette.Index(ch.C)
+					// Find the closest color, skipping the transparent entry at index 0.
+					// Add 1 to get its index in the full palette.
+					ind := pimg.Palette[1:].Index(ch.C) + 1
 
 					for _, ccoord := range ch.Coords {
 						pimg.SetColorIndex(ccoord.X, ccoord.Y, uint8(ind))

@@ -1,5 +1,6 @@
 # tcgif
 
+[![CI](https://github.com/donatj/tcgif/actions/workflows/ci.yml/badge.svg)](https://github.com/donatj/tcgif/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/donatj/tcgif.svg)](https://pkg.go.dev/github.com/donatj/tcgif)
 
 
